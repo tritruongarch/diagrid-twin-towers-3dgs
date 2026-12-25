@@ -1,6 +1,40 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>diagrid-twin-towers-3dgs REV3</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#07111b;color:#fff;font-family:sans-serif}#hud{position:fixed;top:12px;left:12px;z-index:10;background:rgba(8,18,30,.72);padding:10px 14px;border-radius:12px}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","@mkkellogg/gaussian-splats-3d":"https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.6/build/gaussian-splats-3d.module.js"}}</script></head>
-<body><div id="hud"><b>diagrid-twin-towers-3dgs REV3</b> PSNR 19.47 dB</div><script type="module">import * as G from "@mkkellogg/gaussian-splats-3d";
-const v=new G.Viewer({cameraUp:[0,0,1],initialCameraPosition:[0,-300,120],initialCameraLookAt:[0,0,75],sharedMemoryForWorkers:false,antialiased:true});
-v.addSplatScene("./diagrid-twin-towers-3dgs.splat",{splatAlphaRemovalThreshold:5}).then(()=>v.start());</script></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagrid Twin Towers 3DGS — Verdant Standard</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0a1622;color:#fff;font-family:system-ui,sans-serif}canvas{display:block}
+#hud{position:fixed;top:14px;left:14px;z-index:10;background:rgba(6,18,30,.78);padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);max-width:320px}
+#hud h1{font-size:17px;margin:0 0 6px}#hud p{font-size:12.5px;line-height:1.55;margin:0;color:#cfe3f2}
+#bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{background:rgba(6,18,30,.82);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 16px;font-size:13px;cursor:pointer}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;color:#cfe3f2;pointer-events:none}</style>
+<script type="importmap">{"imports":{"playcanvas":"https://cdn.jsdelivr.net/npm/playcanvas@2.25.0/build/playcanvas.min.mjs"}}</script></head>
+<body><div id="hud"><h1>Diagrid Twin Towers · 3DGS</h1><p id="stats">Loading…</p><p>Drag orbit · wheel/pinch zoom · PlayCanvas 2.25 WebGPU/WebGL2</p></div>
+<div id="load">Loading Gaussian splats…</div>
+<div id="bar"><button data-az="0" data-el="13.5">0°</button><button data-az="90" data-el="13.5">90°</button><button data-az="180" data-el="13.5">180°</button><button data-az="45" data-el="25">+25°</button><button id="reset">Reset</button></div>
+<script type="module">
+import * as pc from 'playcanvas';
+const canvas=document.createElement('canvas');document.body.appendChild(canvas);
+const device=await pc.createGraphicsDevice(canvas,{deviceTypes:[pc.DEVICETYPE_WEBGPU,pc.DEVICETYPE_WEBGL2]});
+const app=new pc.AppBase(canvas);const opt=new pc.AppOptions();opt.graphicsDevice=device;
+opt.componentSystems=[pc.RenderComponentSystem,pc.CameraComponentSystem,pc.LightComponentSystem,pc.GSplatComponentSystem];
+opt.resourceHandlers=[pc.GSplatHandler];app.init(opt);
+app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);app.setCanvasResolution(pc.RESOLUTION_AUTO);
+window.addEventListener('resize',()=>app.resizeCanvas());
+const cam=new pc.Entity('camera');cam.addComponent('camera',{clearColor:new pc.Color(.59,.75,.90),fov:42,nearClip:1,farClip:2000});app.root.addChild(cam);
+const asset=new pc.Asset('diagrid','gsplat',{url:'./diagrid-twin-towers-3dgs.ply'});app.assets.add(asset);
+let az=0,el=13.5,dist=300;const target=new pc.Vec3(0,75,0);
+function place(){const a=az*Math.PI/180,e=el*Math.PI/180;
+cam.setPosition(target.x+dist*Math.sin(a)*Math.cos(e),target.y+dist*Math.sin(e),target.z+dist*Math.cos(a)*Math.cos(e));cam.lookAt(target);}
+place();
+asset.ready(()=>{const e=new pc.Entity('splat');e.addComponent('gsplat',{asset});e.setEulerAngles(-90,0,0);app.root.addChild(e);document.getElementById('load').remove();});
+app.assets.load(asset);app.start();
+let drag=null,pinch=0;
+canvas.addEventListener('pointerdown',ev=>{drag={x:ev.clientX,y:ev.clientY};canvas.setPointerCapture(ev.pointerId)});
+canvas.addEventListener('pointermove',ev=>{if(!drag)return;az-=(ev.clientX-drag.x)*.35;el=Math.max(-10,Math.min(70,el+(ev.clientY-drag.y)*.25));drag={x:ev.clientX,y:ev.clientY};place()});
+canvas.addEventListener('pointerup',()=>drag=null);
+canvas.addEventListener('wheel',ev=>{ev.preventDefault();dist=Math.max(120,Math.min(600,dist*(1+Math.sign(ev.deltaY)*.08)));place()},{passive:false});
+canvas.addEventListener('touchmove',ev=>{if(ev.touches.length===2){const d=Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX,ev.touches[0].clientY-ev.touches[1].clientY);if(pinch)dist=Math.max(120,Math.min(600,dist*pinch/d));pinch=d;place()}},{passive:true});
+canvas.addEventListener('touchend',()=>pinch=0);
+document.querySelectorAll('button[data-az]').forEach(b=>b.onclick=()=>{az=+b.dataset.az;el=+b.dataset.el;place()});
+document.getElementById('reset').onclick=()=>{az=0;el=13.5;dist=300;place()};
+fetch('./qc_report.json').then(r=>r.json()).then(q=>{document.getElementById('stats').textContent=`PSNR ${q.val_psnr_db} dB · SSIM ${q.val_ssim} · ${q.exported_gaussians.toLocaleString()} Gaussians · splat ${q.splat_mb} MB · ${q.frames} frames ${q.res} · ${q.status}`}).catch(()=>{});
+</script></body></html>
