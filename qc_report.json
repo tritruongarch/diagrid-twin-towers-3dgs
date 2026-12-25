@@ -1,0 +1,17 @@
+{
+  "project": "diagrid-twin-towers-3dgs",
+  "gpu": "Tesla T4",
+  "strategy": "MCMCStrategy cap_max=540000",
+  "frames": 72,
+  "res": "960x1706",
+  "val_ssim": 0.9607,
+  "iters": 30000,
+  "early_stop": false,
+  "exported_gaussians": 540000,
+  "val_psnr_db": 29.38,
+  "psnr_gate_pass": true,
+  "splat_mb": 16.48,
+  "ply_mb": 35.02,
+  "train_min": 55.3,
+  "status": "PASS"
+}
